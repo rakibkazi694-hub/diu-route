@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIU Smart Route Finder | 2026 BMSSP</title>
+    <style>
+        :root {
+            --navy: #10233f;
+            --blue: #2563eb;
+            --sky: #eaf2ff;
+            --ink: #17243a;
+            --muted: #64748b;
+            --line: #dbe3ef;
+            --bg: #f4f7fb;
+            --green: #16a36a;
+            --red: #d94c4c;
+            --amber: #d98a20
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            font-family: Inter, Segoe UI, Arial, sans-serif;
+            color: var(--ink)
+        }
+
+        header {
+            background: linear-gradient(120deg, #10233f, #1e4c83);
+            color: #fff;
+            padding: 25px max(20px, calc((100% - 1240px)/2))
+        }
+
+        header h1 {
+            margin: 0 0 7px;
+            font-size: clamp(24px, 4vw, 35px)
+        }
+
+        header p {
+            margin: 0;
+            color: #d7e6ff;
+            max-width: 780px;
+            line-height: 1.5
+        }
+
+        .wrap {
+            max-width: 1240px;
+            margin: 22px auto;
+            padding: 0 18px
+        }
+
+        .notice {
+            border: 1px solid #f1d49a;
+            background: #fff8e8;
+            color: #714b0b;
+            border-radius: 12px;
+            padding: 12px 15px;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 17px
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            gap: 18px;
+            align-items: start
+        }
+
+        .panel,
+        .map-panel,
+        .result-panel,
+        .info-panel {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            box-shadow: 0 5px 18px #19375b0a
+        }
+
+        .panel {
+            padding: 18px
+        }
+
+        .panel h2,
+        .map-panel h2,
+        .result-panel h2,
+        .info-panel h2 {
+            font-size: 17px;
+            margin: 0 0 14px
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin: 14px 0 6px;
+            color: #34445d
+        }
+
+        select {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 11px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 14px
+        }
+
+        button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px
+        }
+
+        .primary {
+            background: var(--blue);
+            color: #fff;
+            width: 100%;
+            margin-top: 15px
+        }
+
+        .secondary {
+            background: #edf3ff;
+            color: #1d4ed8
+        }
+
+        .ghost {
+            background: #f1f5f9;
+            color: #334155;
+            width: 100%;
+            margin-top: 9px
+        }
+
+        button:hover {
+            filter: brightness(.97)
+        }
+
+        .hint {
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            padding: 11px;
+            border-radius: 10px;
+            margin-top: 13px
+        }
+
+        .small {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55
+        }
+
+        .main {
+            display: grid;
+            gap: 17px
+        }
+
+        .map-panel {
+            padding: 16px
+        }
+
+        .map-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--muted)
+        }
+
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 5px;
+            background: #94a3b8
+        }
+
+        .dot.start {
+            background: var(--green)
+        }
+
+        .dot.end {
+            background: var(--red)
+        }
+
+        .dot.path {
+            background: var(--blue)
+        }
+
+        .dot.explored {
+            background: var(--amber)
+        }
+
+        #map {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #f8fbff;
+            border: 1px solid #e4ebf4;
+            border-radius: 12px;
+            margin-top: 12px
+        }
+
+        .edge {
+            stroke: #b9c7d8;
+            stroke-width: 3;
+            fill: none
+        }
+
+        .edge.path {
+            stroke: var(--blue);
+            stroke-width: 6
+        }
+
+        .edge.explored {
+            stroke: var(--amber);
+            stroke-width: 4;
+            stroke-dasharray: 7 5
+        }
+
+        .edge-label {
+            font-size: 11px;
+            fill: #53657c;
+            font-weight: 700;
+            paint-order: stroke;
+            stroke: #f8fbff;
+            stroke-width: 4px;
+            stroke-linejoin: round
+        }
+
+        .node circle {
+            fill: #fff;
+            stroke: #71839a;
+            stroke-width: 3
+        }
+
+        .node text {
+            font-size: 11px;
+            fill: #24364e;
+            font-weight: 700;
+            text-anchor: middle
+        }
+
+        .node.start circle {
+            fill: #d9fbe9;
+            stroke: var(--green);
+            stroke-width: 4
+        }
+
+        .node.end circle {
+            fill: #ffe2e2;
+            stroke: var(--red);
+            stroke-width: 4
+        }
+
+        .node.path circle {
+            stroke: var(--blue);
+            stroke-width: 4
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px
+        }
+
+        .metric {
+            padding: 13px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: #fbfdff
+        }
+
+        .metric b {
+            display: block;
+            font-size: 21px;
+            color: #163c70;
+            margin-top: 4px
+        }
+
+        .metric span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em
+        }
+
+        .result-panel,
+        .info-panel {
+            padding: 17px
+        }
+
+        .path-text {
+            font-size: 14px;
+            line-height: 1.9;
+            word-break: break-word
+        }
+
+        .pill {
+            display: inline-block;
+            background: #eaf2ff;
+            color: #1d4ed8;
+            border-radius: 99px;
+            padding: 4px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            margin: 2px
+        }
+
+        .compare {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px
+        }
+
+        .trace {
+            max-height: 230px;
+            overflow: auto;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px;
+            background: #fbfdff
+        }
+
+        .trace-line {
+            padding: 5px 2px;
+            border-bottom: 1px solid #edf1f6
+        }
+
+        .trace-line:last-child {
+            border-bottom: 0
+        }
+
+        .compare div {
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 30px;
+            background: #eaf2ff;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 0 4px 5px 0
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px
+        }
+
+        .info-card {
+            background: #fbfdff;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            padding: 12px
+        }
+
+        .info-card h3 {
+            font-size: 13px;
+            margin: 0 0 7px
+        }
+
+        .info-card p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55;
+            margin: 0
+        }
+
+        footer {
+            text-align: center;
+            color: #718096;
+            font-size: 12px;
+            padding: 22px
+        }
+
+        @media(max-width:850px) {
+            .layout {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:560px) {
+
+            .results,
+            .compare,
+            .info-grid {
+                grid-template-columns: 1fr
+            }
+
+            #map {
+                min-height: 250px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>DIU Smart Route Finder — 2026 BMSSP</h1>
+        <p>An interactive campus route finder using a BMSSP-based Single-Source Shortest Path teaching implementation.
+        </p>
+    </header>
+    <div class="wrap">
+        <div class="notice"><b>Academic demonstration notice:</b> The campus facilities are based on public DIU
+            information. The graph layout, road connections and edge distances below are illustrative assumptions
+            because a verified public pedestrian-path dataset was not available. This is not a turn-by-turn navigation
+            map.</div>
+        <div class="layout">
+            <aside class="panel">
+                <h2>Find a campus route</h2>
+                <label for="start">Starting location</label><select id="start"></select>
+                <label for="end">Destination</label><select id="end"></select>
+                <label for="algorithm">Algorithm</label>
+                <select id="algorithm">
+                    <option value="bmssp">2026 BMSSP-based SSSP</option>
+                </select>
+                <button class="primary" id="find">Find shortest route</button>
+                <button class="ghost" id="reset">Reset</button>
+                <div class="hint"><b style="font-size:13px">Graph model</b>
+                    <p class="small" style="margin:6px 0 0">Vertex = campus facility<br>Edge = assumed directed
+                        connection (both directions shown)<br>Weight = illustrative distance (metres)<br>Graph =
+                        directed, weighted graph</p>
+                </div>
+                <div class="hint"><b style="font-size:13px">How to use</b>
+                    <p class="small" style="margin:6px 0 0">Choose a starting facility and destination. BMSSP calculates
+                        shortest distances from the selected source to all reachable facilities, then displays the
+                        selected route.</p>
+                </div>
+                <div class="hint"><b style="font-size:13px">Data confidence</b>
+                    <p class="small" style="margin:6px 0 0">Facility names: publicly listed. Exact positions,
+                        connections and distances: not verified; replace these sample values after checking an official
+                        campus map or walking the paths.</p>
+                </div>
+            </aside>
+            <main class="main">
+                <section class="map-panel">
+                    <div class="map-head">
+                        <h2 style="margin:0">Schematic DIU campus graph</h2>
+                        <div class="legend"><span><i class="dot start"></i>Start</span><span><i
+                                    class="dot end"></i>Destination</span><span><i class="dot path"></i>Selected
+                                route</span><span><i class="dot explored"></i>Explored</span></div>
+                    </div>
+                    <svg id="map" viewBox="0 0 850 510" role="img"
+                        aria-label="Schematic graph of DIU campus facilities">
+                        <g id="edges"></g>
+                        <g id="edgeLabels"></g>
+                        <g id="nodes"></g>
+                    </svg>
+                    <p class="small" style="margin:9px 2px 0">Diagram positions are for visualization only and do not
+                        represent geographic coordinates or actual walking-path geometry.</p>
+                </section>
+                <section class="result-panel">
+                    <h2>Route result</h2>
+                    <div class="results">
+                        <div class="metric"><span>Estimated graph distance</span><b id="distance">—</b></div>
+                        <div class="metric"><span>Facilities in route</span><b id="stops">—</b></div>
+                        <div class="metric"><span>Algorithm</span><b id="used" style="font-size:16px">—</b></div>
+                    </div>
+                    <p id="route" class="path-text">Choose locations and run the algorithm to see a route.</p>
+                    <div id="compare" class="compare" hidden></div>
+                    <h3 style="font-size:14px;margin:14px 0 7px">BMSSP execution trace</h3>
+                    <div id="trace" class="trace small">Run the route finder to inspect recursive batches and base-case
+                        processing.</div>
+                    <p id="complexity" class="small">BMSSP-based recursive bounded SSSP. The research algorithm uses a
+                        Dijkstra-based base case.</p>
+                </section>
+                <section class="info-panel">
+                    <h2>Campus locations included</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3>Academic buildings</h3>
+                            <p>Inspiration Building (AB1), Knowledge Tower (AB4), and the DIU Library.</p><span
+                                class="tag">Publicly listed</span>
+                        </div>
+                        <div class="info-card">
+                            <h3>Student & event facilities</h3>
+                            <p>Shadhinota Shommelon Kendro, Annisul Huq Study Centre, and DIU Campus Store.</p><span
+                                class="tag">Publicly listed</span>
+                        </div>
+                        <div class="info-card">
+                            <h3>Campus landmarks</h3>
+                            <p>DIU Central Mosque, DIU Central Playground, and DIU Lake Park.</p><span
+                                class="tag">Public listings</span>
+                        </div>
+                        <div class="info-card">
+                            <h3>What needs field verification?</h3>
+                            <p>Exact building entrances, pedestrian links, restricted areas, and real walking distances
+                                between every pair.</p><span class="tag" style="background:#fff3dc;color:#8a570c">To
+                                verify</span>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <section class="wrap info-panel" style="margin-top:0">
+        <h2>2026 BMSSP algorithm note</h2>
+        <p class="small">This application implements an educational BMSSP-based recursive bounded-frontier SSSP workflow
+            with batched frontier selection and a Dijkstra-based bounded base case, consistent with the paper’s
+            high-level recursive structure. For clarity and small campus graphs, the paper’s optimized FindPivots forest
+            construction and specialized partial-sorting data structure are simplified. Therefore, this is not a full
+            reproduction of the paper’s optimized implementation, and the paper’s theoretical running-time bound must
+            not be attributed to this teaching implementation. The research paper explicitly uses Dijkstra in the base
+            case.</p>
+    </section>
+    <footer>DIU Smart Route Finder · BMSSP-based SSSP teaching implementation · Schematic graph, not an official
+        navigation map</footer>
+    <script>
+        // CAMPUS GRAPH DATA
+        // Facility names are based on public DIU sources. Schematic x/y positions,
+        // edges and weights are illustrative sample data, NOT measured campus routes.
+        const locations = {
+            "Inspiration Building (AB1)": {x: 130, y: 105, short: "AB1"},
+            "Knowledge Tower (AB4)": {x: 380, y: 95, short: "AB4"},
+            "DIU Library": {x: 590, y: 95, short: "Library"},
+            "Shadhinota Shommelon Kendro": {x: 730, y: 245, short: "Auditorium"},
+            "DIU Central Mosque": {x: 545, y: 365, short: "Mosque"},
+            "DIU Central Playground": {x: 300, y: 385, short: "Playground"},
+            "Annisul Huq Study Centre": {x: 105, y: 285, short: "Study Centre"},
+            "DIU Lake Park": {x: 745, y: 440, short: "Lake Park"},
+            "DIU Campus Store": {x: 380, y: 235, short: "Campus Store"}
+        };
+        // Illustrative undirected connections and sample distances in metres.
+        // Confirm every edge and distance on the actual campus before treating it as navigation data.
+        const roads = [
+            ["Inspiration Building (AB1)", "Knowledge Tower (AB4)", 180],
+            ["Inspiration Building (AB1)", "Annisul Huq Study Centre", 145],
+            ["Inspiration Building (AB1)", "DIU Campus Store", 210],
+            ["Knowledge Tower (AB4)", "DIU Library", 65],
+            ["Knowledge Tower (AB4)", "DIU Campus Store", 120],
+            ["Knowledge Tower (AB4)", "DIU Central Playground", 260],
+            ["DIU Library", "Shadhinota Shommelon Kendro", 190],
+            ["DIU Library", "DIU Central Mosque", 245],
+            ["Shadhinota Shommelon Kendro", "DIU Central Mosque", 160],
+            ["Shadhinota Shommelon Kendro", "DIU Lake Park", 220],
+            ["DIU Central Mosque", "DIU Lake Park", 145],
+            ["DIU Central Mosque", "DIU Central Playground", 205],
+            ["DIU Central Playground", "Annisul Huq Study Centre", 175],
+            ["DIU Central Playground", "DIU Campus Store", 155],
+            ["Annisul Huq Study Centre", "DIU Campus Store", 230],
+            ["DIU Campus Store", "DIU Central Mosque", 185]
+        ];
+        const graph = {};
+        Object.keys(locations).forEach(n => graph[n] = []);
+        roads.forEach(([a, b, w]) => {graph[a].push({to: b, w}); graph[b].push({to: a, w});});
+        const $ = id => document.getElementById(id);
+        const fmt = n => Number.isFinite(n) ? Math.round(n) + " m" : "No route";
+
+        // 2026 BMSSP-BASED INTERACTIVE TEACHING IMPLEMENTATION
+        // Research reference: Duan, Mao, Shu & Yin, ICALP 2026.
+        // The paper's full optimized implementation includes FindPivots forest construction,
+        // degree reduction, and a specialized partial-sorting data structure. This small-graph
+        // browser version keeps the recursive bounded-frontier / batch-processing structure,
+        // while simplifying those engineering-heavy components for transparency.
+        // The base case uses a Dijkstra-style bounded min-heap search, as the paper does.
+        const directedEdges = [];
+        roads.forEach(([a, b, w]) => {directedEdges.push({from: a, to: b, w}); directedEdges.push({from: b, to: a, w});});
+        const adj = {}; Object.keys(locations).forEach(n => adj[n] = []);
+        directedEdges.forEach(e => adj[e.from].push(e));
+        function bmsspTeaching(source) {
+            const names = Object.keys(locations), dist = {}, prev = {}, settled = new Set(), trace = [];
+            names.forEach(n => dist[n] = Infinity); dist[source] = 0;
+            let relaxations = 0, baseCaseCalls = 0, recursiveCalls = 0, maxDepth = 0;
+            const INF = Number.POSITIVE_INFINITY;
+            // Small binary min-heap used only by the bounded base-case routine.
+            class MinHeap {
+                constructor() {this.a = []}
+                push(item) {this.a.push(item); let i = this.a.length - 1; while (i > 0) {let p = (i - 1) >> 1; if (this.a[p].d <= item.d) break; this.a[i] = this.a[p]; i = p;} this.a[i] = item;}
+                pop() {if (!this.a.length) return null; const root = this.a[0], last = this.a.pop(); if (this.a.length) {let i = 0; while (true) {let l = i * 2 + 1, r = l + 1; if (l >= this.a.length) break; let c = r < this.a.length && this.a[r].d < this.a[l].d ? r : l; if (this.a[c].d >= last.d) break; this.a[i] = this.a[c]; i = c;} this.a[i] = last;} return root;}
+                get size() {return this.a.length}
+            }
+            // Recursive bounded multi-source call. All seeds already have global labels.
+            // At level zero, run the paper's Dijkstra-based base case, capped by the bound.
+            function BMSSP(bound, seeds, level, depth) {
+                recursiveCalls++; maxDepth = Math.max(maxDepth, depth);
+                const seedSet = [...new Set(seeds)].filter(v => Number.isFinite(dist[v]) && !settled.has(v));
+                if (!seedSet.length) return {U: [], D: []};
+                if (level <= 0) {
+                    baseCaseCalls++; trace.push(`Base case (level 0): bounded min-heap search from ${seedSet.map(x => locations[x].short).join(', ')}, bound ${Number.isFinite(bound) ? bound + ' m' : '∞'}.`);
+                    const heap = new MinHeap(); seedSet.forEach(v => heap.push({v, d: dist[v]}));
+                    const U = []; const limit = Math.max(2, Math.ceil(Math.sqrt(names.length)));
+                    while (heap.size && U.length < limit) {
+                        const cur = heap.pop(); if (settled.has(cur.v) || cur.d !== dist[cur.v]) continue;
+                        if (cur.d >= bound) break;
+                        settled.add(cur.v); U.push(cur.v);
+                        for (const e of adj[cur.v]) {
+                            const nd = dist[cur.v] + e.w;
+                            if (nd < dist[e.to] && nd < bound && !settled.has(e.to)) {
+                                dist[e.to] = nd; prev[e.to] = cur.v; relaxations++; heap.push({v: e.to, d: nd});
+                            }
+                        }
+                    }
+                    const D = []; while (heap.size) {const q = heap.pop(); if (!settled.has(q.v) && q.d === dist[q.v] && q.d < bound) D.push(q.v);}
+                    return {U, D: [...new Set(D)]};
+                }
+                // BMSSP upper levels: keep a bounded frontier, pull a small lowest-key batch,
+                // recursively complete that batch, then relax its outgoing boundary edges.
+                let frontier = new Map(); seedSet.forEach(v => frontier.set(v, dist[v]));
+                const U = []; let rounds = 0;
+                const batchSize = Math.max(2, Math.ceil(Math.sqrt(names.length)));
+                while (frontier.size && U.length < names.length) {
+                    rounds++;
+                    const ordered = [...frontier.entries()].sort((a, b) => a[1] - b[1]);
+                    const batch = ordered.slice(0, batchSize).map(x => x[0]);
+                    batch.forEach(v => frontier.delete(v));
+                    const nextBound = frontier.size ? Math.min(...frontier.values()) : bound;
+                    const childBound = Math.min(bound, nextBound);
+                    trace.push(`BMSSP level ${level}: pulled ${batch.map(x => locations[x].short).join(', ')}; recursive bound ${Number.isFinite(childBound) ? childBound + ' m' : '∞'}.`);
+                    const child = BMSSP(childBound, batch, level - 1, depth + 1);
+                    child.U.forEach(v => {if (!settled.has(v)) {settled.add(v); U.push(v);} });
+                    // Merge the child's deferred frontier and relax the outgoing shell in [childBound, bound).
+                    child.D.forEach(v => {if (!settled.has(v) && Number.isFinite(dist[v])) frontier.set(v, Math.min(frontier.get(v) ?? INF, dist[v]));});
+                    for (const u of child.U) {
+                        for (const e of adj[u]) {
+                            const nd = dist[u] + e.w;
+                            if (nd < dist[e.to] && nd < bound && !settled.has(e.to)) {
+                                dist[e.to] = nd; prev[e.to] = u; relaxations++;
+                                frontier.set(e.to, Math.min(frontier.get(e.to) ?? INF, nd));
+                            }
+                        }
+                    }
+                    // Keep progress safe if a child returns no complete vertices.
+                    if (child.U.length === 0 && !frontier.size) break;
+                    if (rounds > names.length * 3) break;
+                }
+                return {U, D: [...frontier.keys()]};
+            }
+            // For this 9-node teaching graph, choose enough recursion levels to demonstrate
+            // the bounded multi-source structure without claiming the paper's asymptotic tuning.
+            const levels = Math.max(1, Math.ceil(Math.log2(names.length)) - 1);
+            trace.push(`Start BMSSP from ${locations[source].short}; graph has ${names.length} vertices and ${directedEdges.length} directed arcs.`);
+            BMSSP(INF, [source], levels, 0);
+            // The recursive batch implementation may leave boundary vertices queued at a parent;
+            // drain all remaining reachable vertices through the same bounded base-case routine.
+            let safety = 0;
+            while (settled.size < names.length && safety++ < names.length * 3) {
+                const pending = names.filter(v => !settled.has(v) && Number.isFinite(dist[v])).sort((a, b) => dist[a] - dist[b]);
+                if (!pending.length) break;
+                BMSSP(INF, [pending[0]], 0, levels + 1);
+            }
+            trace.push(`Finished: ${settled.size} of ${names.length} facilities reached; ${relaxations} successful edge relaxations.`);
+            return {dist, prev, settled: [...settled], trace, relaxations, recursiveCalls, baseCaseCalls, maxDepth};
+        }
+        function reconstruct(start, end, result) {
+            const {dist, prev} = result;
+            if (!Number.isFinite(dist[end])) return {distance: Infinity, path: []};
+            const path = []; let cur = end, guard = 0;
+            while (cur !== undefined && guard++ <= Object.keys(locations).length) {path.unshift(cur); if (cur === start) break; cur = prev[cur];}
+            if (path[0] !== start) return {distance: Infinity, path: []};
+            return {distance: dist[end], path};
+        }
+        function populate() {
+            const names = Object.keys(locations);
+            ["start", "end"].forEach(id => $(id).innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join(""));
+            $("start").value = "Inspiration Building (AB1)"; $("end").value = "DIU Lake Park";
+        }
+        function edgeKey(a, b) {return [a, b].sort().join("|")}
+        function draw(path = [], explored = [], start = null, end = null) {
+            $("edges").innerHTML = ""; $("edgeLabels").innerHTML = ""; $("nodes").innerHTML = "";
+            const pathSet = new Set(); for (let i = 0; i < path.length - 1; i++)pathSet.add(edgeKey(path[i], path[i + 1]));
+            roads.forEach(([a, b, w]) => {
+                const p = locations[a], q = locations[b], inPath = pathSet.has(edgeKey(a, b));
+                const wasExplored = explored.includes(a) && explored.includes(b);
+                const cls = inPath ? "edge path" : wasExplored ? "edge explored" : "edge";
+                $("edges").insertAdjacentHTML("beforeend", `<line class="${cls}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`);
+                const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+                $("edgeLabels").insertAdjacentHTML("beforeend", `<text class="edge-label" x="${mx}" y="${my - 7}" text-anchor="middle">${w}m*</text>`);
+            });
+            Object.entries(locations).forEach(([name, p]) => {
+                const cls = [name === start ? "start" : "", name === end ? "end" : "", path.includes(name) ? "path" : ""].filter(Boolean).join(" ");
+                $("nodes").insertAdjacentHTML("beforeend", `<g class="node ${cls}"><circle cx="${p.x}" cy="${p.y}" r="18"/><text x="${p.x}" y="${p.y + 4}">${p.short}</text><text x="${p.x}" y="${p.y + 35}" style="font-size:10px;stroke:#f8fbff;stroke-width:4px;paint-order:stroke">${name}</text></g>`);
+            });
+        }
+        function renderResult(start, end, result) {
+            const answer = reconstruct(start, end, result);
+            $('distance').textContent = fmt(answer.distance); $('stops').textContent = answer.path.length || '—'; $('used').textContent = '2026 BMSSP';
+            $('route').innerHTML = answer.path.length ? `<b>Calculated route (schematic):</b><br>${answer.path.map((n, i) => `<span class="pill">${i + 1}. ${n}</span>`).join(' → ')}` : 'No route found in the current graph.';
+            $('compare').hidden = true;
+            $('complexity').textContent = `BMSSP-based recursive bounded SSSP teaching implementation. Recursive calls: ${result.recursiveCalls}; base-case calls: ${result.baseCaseCalls}; maximum recursion depth: ${result.maxDepth}; successful relaxations: ${result.relaxations}. The paper's optimized theoretical bound is not claimed for this simplified implementation.`;
+            $('trace').innerHTML = result.trace.map((line, i) => `<div class="trace-line"><b>${i + 1}.</b> ${line}</div>`).join('');
+            draw(answer.path, result.settled, start, end);
+        }
+        $('find').addEventListener('click', () => {
+            const s = $('start').value, e = $('end').value;
+            const result = bmsspTeaching(s); renderResult(s, e, result);
+        });
+        $('reset').addEventListener('click', () => {
+            $('start').value = 'Inspiration Building (AB1)'; $('end').value = 'DIU Lake Park'; $('algorithm').value = 'bmssp';
+            $('distance').textContent = '—'; $('stops').textContent = '—'; $('used').textContent = '—';
+            $('route').textContent = 'Choose locations and run the algorithm to see a route.'; $('compare').hidden = true; $('trace').innerHTML = ''; draw();
+        });
+        populate(); draw();
+    </script>
+</body>
+
+</html>
